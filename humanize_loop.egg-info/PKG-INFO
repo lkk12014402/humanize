@@ -1,0 +1,144 @@
+Metadata-Version: 2.4
+Name: humanize-loop
+Version: 0.1.0
+Summary: Multi-agent RLCR loop controller, built on nanobot
+License: Apache-2.0
+Requires-Python: >=3.11
+Description-Content-Type: text/markdown
+Requires-Dist: nanobot-ai>=0.2.0
+Requires-Dist: pyyaml>=6.0
+Requires-Dist: typer>=0.9
+Requires-Dist: rich>=13.0
+Provides-Extra: dev
+Requires-Dist: pytest>=7.0; extra == "dev"
+Requires-Dist: pytest-asyncio>=0.21; extra == "dev"
+
+# Humanize Loop — 基于 nanobot 的多 Agent RLCR 控制器
+
+## 核心发现
+
+`/data/lkk/agent_imp/nanobot` 已经提供了完整的基础设施：
+
+| 我原本要实现的 | nanobot 已有的 |
+|---|---|
+| `AgentProvider` 基类 | `LLMProvider` ABC + `LLMResponse` + `ToolCallRequest` |
+| `CodexAdapter` | `OpenAICodexProvider` (OAuth + Responses API) |
+| `ClaudeAdapter` | `AnthropicProvider` (native) |
+| `CopilotAdapter` | `GitHubCopilotProvider` (OAuth + chat completions) |
+| `GenericLLMAdapter` | `OpenAICompatProvider` (支持 vLLM/SGLang/Ollama/...) |
+| Provider Factory | `factory.py` + `registry.py` (完整路由) |
+| Skill 加载器 | `agent/skills.py` — `SkillsLoader` (workspace + builtin) |
+| Agent 执行循环 | `agent/runner.py` — `AgentRunner` (tool loop) |
+| Hook 系统 | `agent/hook.py` — `AgentHook` (before/after iteration) |
+| SubAgent | `agent/subagent.py` — `SubagentManager` |
+| CLI | `cli/commands.py` (typer-based, rich output) |
+
+## 新策略：薄胶层而非重写
+
+不再从零实现 provider + runner，而是：
+
+```
+Humanize RLCR Loop = nanobot (provider + runner + tools) + RLCR orchestration logic
+```
+
+### 架构
+
+```
+┌────────────────────────────────────────────────────┐
+│              humanize-loop (新增)                    │
+│                                                     │
+│  ┌──────────────────────────────────────────────┐  │
+│  │        RLCRController (核心新增)               │  │
+│  │  - 管理 implementer / reviewer 角色           │  │
+│  │  - 状态机 (round tracking, feedback merge)    │  │
+│  │  - 兼容 .humanize/rlcr/ 状态格式             │  │
+│  └──────────────┬──────────────┬────────────────┘  │
+│                 │              │                     │
+│  ┌──────────────▼──┐  ┌───────▼──────────────┐    │
+│  │   Implementer   │  │     Reviewer          │    │
+│  │   (nanobot       │  │   (nanobot            │    │
+│  │    AgentRunner)  │  │    LLMProvider.chat)  │    │
+│  └─────────────────┘  └──────────────────────┘    │
+│                                                     │
+│  Uses nanobot's:                                    │
+│  - LLMProvider (any backend)                        │
+│  - SkillsLoader (skill context injection)           │
+│  - AgentRunner (tool-using execution)               │
+│  - ToolRegistry (file_edit, exec, search, etc.)     │
+└────────────────────────────────────────────────────┘
+```
+
+## 实现内容
+
+### 1. `RLCRController` — RLCR 循环编排器
+
+这是 Humanize stop-hook 的 Python 等价物，但不依赖任何特定 agent 的 hook 系统：
+
+```python
+class RLCRController:
+    """外部 RLCR 循环，任何 provider 均可参与。"""
+    
+    def __init__(self, implementer_provider, reviewer_provider, ...):
+        ...
+    
+    async def run(self, plan, skills, max_iterations=10):
+        for round in range(max_iterations):
+            # 1. Implementer 执行
+            result = await self.implementer.run(prompt_with_context)
+            # 2. Reviewer 评审
+            verdict = await self.reviewer.chat(review_prompt)
+            # 3. 判定
+            if "COMPLETE" in verdict:
+                break
+            # 4. 反馈注入
+            ...
+```
+
+### 2. `RLCRHook` — 可选的 AgentHook 实现
+
+对于支持 hook 的场景（nanobot 内嵌使用），提供一个 AgentHook 子类：
+
+```python
+class RLCRHook(AgentHook):
+    """在 nanobot agent loop 中注入 RLCR 审查逻辑。"""
+    
+    async def after_iteration(self, context):
+        # 检查是否应该触发 review
+        ...
+```
+
+### 3. CLI — `humanize-loop` 命令
+
+薄封装，利用 nanobot 的 provider factory：
+
+```python
+@app.command()
+def loop(plan: Path, implementer: str = "codex", reviewer: str = "copilot", ...):
+    config = load_nanobot_config()
+    impl_provider = make_provider(config, model=implementer)
+    rev_provider = make_provider(config, model=reviewer)
+    controller = RLCRController(impl_provider, rev_provider)
+    asyncio.run(controller.run(plan.read_text(), skills))
+```
+
+## 文件结构
+
+```
+humanize-loop/
+├── pyproject.toml              # 依赖 nanobot-ai
+├── humanize_loop/
+│   ├── __init__.py
+│   ├── controller.py           # RLCRController (核心)
+│   ├── state.py                # 状态管理 (兼容 .humanize/rlcr/)
+│   ├── skill_inject.py         # 利用 nanobot SkillsLoader
+│   ├── adapters/
+│   │   ├── __init__.py
+│   │   └── nanobot_bridge.py   # nanobot provider → RLCR interface
+│   ├── hooks/
+│   │   ├── __init__.py
+│   │   └── rlcr_hook.py        # AgentHook for in-process RLCR
+│   └── cli.py                  # humanize-loop 命令
+└── tests/
+    ├── test_controller.py
+    └── test_state.py
+```

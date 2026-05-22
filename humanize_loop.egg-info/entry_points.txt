@@ -1,0 +1,2 @@
+[console_scripts]
+humanize-loop = humanize_loop.cli:app

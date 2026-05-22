@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "humanize-loop"
+version = "0.1.0"
+description = "Multi-agent RLCR loop controller, built on nanobot"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "Apache-2.0"}
+
+dependencies = [
+    "nanobot-ai>=0.2.0",
+    "pyyaml>=6.0",
+    "typer>=0.9",
+    "rich>=13.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0", "pytest-asyncio>=0.21"]
+
+[project.scripts]
+humanize-loop = "humanize_loop.cli:app"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["humanize_loop*"]
