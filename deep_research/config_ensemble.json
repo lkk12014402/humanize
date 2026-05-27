@@ -1,0 +1,72 @@
+{
+  "search": {
+    "tavily_api_key": "tvly-YOUR_KEY_HERE",
+    "max_results_per_query": 5,
+    "search_depth": "advanced"
+  },
+  "pipeline": {
+    "planner": {
+      "model": "gpt-4.1",
+      "api_key": "sk-YOUR_OPENAI_KEY",
+      "temperature": 0.3,
+      "max_tokens": 16384
+    },
+    "researcher": {
+      "model": "minimax-m2.7",
+      "api_key": "sk-XZrfiPGmZaGLZFPNUpy6ww",
+      "api_base": "http://10.239.15.43/v1",
+      "temperature": 0.3,
+      "max_tokens": 8192
+    },
+    "writer": {
+      "model": "gpt-4.1",
+      "api_key": "sk-YOUR_OPENAI_KEY",
+      "temperature": 0.3,
+      "max_tokens": 32768
+    },
+    "reviewer": {
+      "model": "minimax-m2.7",
+      "api_key": "sk-XZrfiPGmZaGLZFPNUpy6ww",
+      "api_base": "http://10.239.15.43/v1",
+      "temperature": 0.2,
+      "max_tokens": 8192
+    },
+    "max_search_calls_per_specialist": 5,
+    "specialist_types": [
+      "evidence-gatherer",
+      "mechanism-explorer",
+      "comparator",
+      "critic",
+      "horizon-scanner"
+    ],
+    "max_specialists_per_query": 3,
+    "max_review_iterations": 2,
+    "min_report_length": 5000,
+    "min_sections": 4
+  },
+  "ensemble": {
+    "enabled": true,
+    "merger": {
+      "model": "gpt-4.1",
+      "api_key": "sk-YOUR_OPENAI_KEY",
+      "temperature": 0.3,
+      "max_tokens": 32768
+    },
+    "pipeline_a": null,
+    "pipeline_b": null
+  },
+  "rewrite": {
+    "enabled": true,
+    "model": {
+      "model": "gpt-4.1",
+      "api_key": "sk-YOUR_OPENAI_KEY",
+      "temperature": 0.3,
+      "max_tokens": 32768
+    },
+    "min_length_ratio": 0.9
+  },
+  "output_dir": "./output",
+  "output_format": "markdown",
+  "verbose": false,
+  "log_dir": "./logs"
+}

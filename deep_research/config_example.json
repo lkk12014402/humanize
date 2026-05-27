@@ -1,0 +1,58 @@
+{
+  "mode": "agent",
+  "models": {
+    "orchestrator": {
+      "model": "minimax-m2.7",
+      "api_key": "sk-XZrfiPGmZaGLZFPNUpy6ww",
+      "api_base": "http://10.239.15.43/v1",
+      "temperature": 0.3,
+      "max_tokens": 16384
+    },
+    "reviewer": {
+      "model": "minimax-m2.7",
+      "api_key": "sk-XZrfiPGmZaGLZFPNUpy6ww",
+      "api_base": "http://10.239.15.43/v1",
+      "temperature": 0.2,
+      "max_tokens": 4096
+    },
+    "rewriter": {
+      "model": "minimax-m2.7",
+      "api_key": "sk-XZrfiPGmZaGLZFPNUpy6ww",
+      "api_base": "http://10.239.15.43/v1",
+      "temperature": 0.3,
+      "max_tokens": 65536
+    },
+    "researcher": {
+      "model": "minimax-m2.7",
+      "api_key": "sk-XZrfiPGmZaGLZFPNUpy6ww",
+      "api_base": "http://10.239.15.43/v1",
+      "temperature": 0.4,
+      "max_tokens": 8192
+    }
+  },
+  "search": {
+    "tavily_api_key": "tvly-YOUR_TAVILY_KEY_HERE",
+    "max_results_per_query": 5,
+    "search_depth": "advanced"
+  },
+  "pipeline": {
+    "search_budget": 20,
+    "search_max_results": 5,
+    "agent_max_iterations": 30,
+    "max_revisions": 2,
+    "min_report_length": 5000,
+    "max_report_length": 8000
+  },
+  "rewrite": {
+    "enabled": true,
+    "min_length_ratio": 0.9
+  },
+  "timeout_seconds": 600,
+  "retry_max_retries": 5,
+  "retry_initial_delay": 1.0,
+  "retry_backoff_factor": 2.0,
+  "output_dir": "./output",
+  "output_format": "markdown",
+  "verbose": false,
+  "log_dir": "./logs"
+}
